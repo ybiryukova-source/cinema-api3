@@ -1,0 +1,24 @@
+import { ApiProperty } from '@nestjs/swagger';
+import {
+  IsInt,
+  IsNotEmpty,
+  IsString,
+  Min,
+} from 'class-validator';
+
+export class CreateFilmDto {
+  @ApiProperty({ example: 'Interstellar' })
+  @IsString()
+  @IsNotEmpty()
+  title: string;
+
+  @ApiProperty({ example: 169, minimum: 1 })
+  @IsInt()
+  @Min(1)
+  durationMinutes: number;
+
+  @ApiProperty({ example: 2014, minimum: 1 })
+  @IsInt()
+  @Min(1)
+  releaseYear: number;
+}

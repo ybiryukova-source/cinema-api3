@@ -8,21 +8,17 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 
 import { CreateHallDto } from './dto/create-hall.dto';
+import {
+  HallResponseDto,
+  HallWithSeatsResponseDto,
+} from './dto/hall-response.dto';
+
 import { Hall, HallDocument } from './schemas/hall.schema';
 import { Showing } from '../showings/schemas/showing.schema';
 
 export interface Seat {
   row: number;
   seat: number;
-}
-
-export interface HallWithSeats {
-  _id: Types.ObjectId;
-  name: string;
-  rows: number;
-  seatsPerRow: number;
-  seats: Seat[];
-  [key: string]: unknown;
 }
 
 @Injectable()
@@ -41,10 +37,31 @@ export class HallsService {
     }
   }
 
-  async create(dto: CreateHallDto): Promise<HallDocument> {
+  private toResponseDto(hall: HallDocument): HallResponseDto {
+    const data = hall.toObject() as unknown as {
+      _id: Types.ObjectId;
+      name: string;
+      rows: number;
+      seatsPerRow: number;
+      createdAt: Date;
+      updatedAt: Date;
+    };
+
+    return {
+      id: data._id.toString(),
+      name: data.name,
+      rows: data.rows,
+      seatsPerRow: data.seatsPerRow,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    };
+  }
+
+  async create(dto: CreateHallDto): Promise<HallResponseDto> {
     try {
-      const hall = new this.hallModel(dto);
-      return await hall.save();
+      const hall = await new this.hallModel(dto).save();
+
+      return this.toResponseDto(hall);
     } catch (error: unknown) {
       if (
         error instanceof Error &&
@@ -60,20 +77,16 @@ export class HallsService {
     }
   }
 
-  async findAll(): Promise<HallDocument[]> {
-    return this.hallModel.find().exec();
+  async findAll(): Promise<HallResponseDto[]> {
+    const halls = await this.hallModel.find().exec();
+
+    return halls.map((hall) => this.toResponseDto(hall));
   }
 
-  async findOne(id: string): Promise<HallDocument> {
-    this.validateId(id);
+  async findOne(id: string): Promise<HallResponseDto> {
+    const hall = await this.findOneDocument(id);
 
-    const hall = await this.hallModel.findById(id).exec();
-
-    if (!hall) {
-      throw new NotFoundException(`Зал з id ${id} не знайдено`);
-    }
-
-    return hall;
+    return this.toResponseDto(hall);
   }
 
   getSeats(hall: Hall): Seat[] {
@@ -88,13 +101,27 @@ export class HallsService {
     return seats;
   }
 
-  async findOneWithSeats(id: string): Promise<HallWithSeats> {
-    const hall = await this.findOne(id);
+  async findOneWithSeats(
+    id: string,
+  ): Promise<HallWithSeatsResponseDto> {
+    const hall = await this.findOneDocument(id);
 
     return {
-      ...hall.toObject(),
+      ...this.toResponseDto(hall),
       seats: this.getSeats(hall),
     };
+  }
+
+  private async findOneDocument(id: string): Promise<HallDocument> {
+    this.validateId(id);
+
+    const hall = await this.hallModel.findById(id).exec();
+
+    if (!hall) {
+      throw new NotFoundException(`Зал з id ${id} не знайдено`);
+    }
+
+    return hall;
   }
 
   async remove(id: string): Promise<void> {

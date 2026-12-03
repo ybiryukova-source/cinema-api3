@@ -18,12 +18,13 @@ import {
   ApiBadRequestResponse,
   ApiNotFoundResponse,
   ApiConflictResponse,
+  ApiParam,
 } from '@nestjs/swagger';
 
 import { FilmsService } from './films.service';
 import { CreateFilmDto } from './dto/create-film.dto';
 import { UpdateFilmDto } from './dto/update-film.dto';
-import { Film } from './schemas/film.schema';
+import { FilmResponseDto } from './dto/film-response.dto';
 
 @ApiTags('Films')
 @Controller('films')
@@ -33,32 +34,75 @@ export class FilmsController {
   ) {}
 
   @Post()
-  @ApiCreatedResponse({ description: 'Фільм створено' })
-  @ApiBadRequestResponse({ description: 'Некоректні дані фільму' })
+  @ApiCreatedResponse({
+    description: 'Фільм створено',
+    type: FilmResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Некоректні дані фільму',
+  })
   create(@Body() dto: CreateFilmDto) {
     return this.filmsService.create(dto);
   }
 
   @Get()
-  @ApiOkResponse({ description: 'Список фільмів отримано' })
+  @ApiOkResponse({
+    description: 'Список фільмів отримано',
+    type: FilmResponseDto,
+    isArray: true,
+  })
   findAll() {
     return this.filmsService.findAll();
   }
 
   @Get(':id')
-  @ApiOkResponse({ type: Film })
-  @ApiBadRequestResponse({ description: 'Некоректний MongoDB ObjectId' })
-  @ApiNotFoundResponse({ description: 'Фільм не знайдено' })
+  @ApiParam({
+    name: 'id',
+    required: true,
+    description: 'MongoDB ObjectId фільму (24 шістнадцяткові символи)',
+    schema: {
+      type: 'string',
+      format: 'objectid',
+      pattern: '^[0-9a-fA-F]{24}$',
+      example: '674f1a2b3c4d5e6f78901234',
+    },
+  })
+  @ApiOkResponse({
+    description: 'Інформація про фільм',
+    type: FilmResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: 'Некоректний MongoDB ObjectId',
+  })
+  @ApiNotFoundResponse({
+    description: 'Фільм не знайдено',
+  })
   findOne(@Param('id') id: string) {
     return this.filmsService.findOne(id);
   }
 
   @Patch(':id')
-  @ApiOkResponse({ description: 'Фільм оновлено' })
+  @ApiParam({
+    name: 'id',
+    required: true,
+    description: 'MongoDB ObjectId фільму (24 шістнадцяткові символи)',
+    schema: {
+      type: 'string',
+      format: 'objectid',
+      pattern: '^[0-9a-fA-F]{24}$',
+      example: '674f1a2b3c4d5e6f78901234',
+    },
+  })
+  @ApiOkResponse({
+    description: 'Фільм оновлено',
+    type: FilmResponseDto,
+  })
   @ApiBadRequestResponse({
     description: 'Некоректний ObjectId або дані для оновлення',
   })
-  @ApiNotFoundResponse({ description: 'Фільм не знайдено' })
+  @ApiNotFoundResponse({
+    description: 'Фільм не знайдено',
+  })
   update(
     @Param('id') id: string,
     @Body() dto: UpdateFilmDto,
@@ -68,9 +112,26 @@ export class FilmsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiNoContentResponse({ description: 'Фільм видалено' })
-  @ApiBadRequestResponse({ description: 'Некоректний MongoDB ObjectId' })
-  @ApiNotFoundResponse({ description: 'Фільм не знайдено' })
+  @ApiParam({
+    name: 'id',
+    required: true,
+    description: 'MongoDB ObjectId фільму (24 шістнадцяткові символи)',
+    schema: {
+      type: 'string',
+      format: 'objectid',
+      pattern: '^[0-9a-fA-F]{24}$',
+      example: '674f1a2b3c4d5e6f78901234',
+    },
+  })
+  @ApiNoContentResponse({
+    description: 'Фільм видалено',
+  })
+  @ApiBadRequestResponse({
+    description: 'Некоректний MongoDB ObjectId',
+  })
+  @ApiNotFoundResponse({
+    description: 'Фільм не знайдено',
+  })
   @ApiConflictResponse({
     description: 'Фільм використовується в сеансах',
   })

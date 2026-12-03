@@ -1,5 +1,7 @@
+```http
 @baseUrl = http://localhost:3000
 @missingId = 000000000000000000000000
+@invalidId = invalid-object-id
 
 ### 1. Створити фільм
 # @name createFilm
@@ -13,7 +15,7 @@ Content-Type: application/json
 }
 
 ###
-@filmId = {{createFilm.response.body.$._id}}
+@filmId = {{createFilm.response.body.$.id}}
 
 ### 2. Отримати всі фільми
 GET {{baseUrl}}/films
@@ -41,7 +43,7 @@ Content-Type: application/json
 }
 
 ###
-@hallId = {{createHall.response.body.$._id}}
+@hallId = {{createHall.response.body.$.id}}
 
 ### 6. Отримати всі зали
 GET {{baseUrl}}/halls
@@ -62,7 +64,7 @@ Content-Type: application/json
 }
 
 ###
-@showingId = {{createShowing.response.body.$._id}}
+@showingId = {{createShowing.response.body.$.id}}
 
 ### 9. Отримати всі сеанси
 GET {{baseUrl}}/showings
@@ -378,7 +380,7 @@ Content-Type: application/json
 }
 
 ###
-@unusedFilmId = {{createUnusedFilm.response.body.$._id}}
+@unusedFilmId = {{createUnusedFilm.response.body.$.id}}
 
 ### 62. Успішно видалити фільм без сеансів
 DELETE {{baseUrl}}/films/{{unusedFilmId}}
@@ -395,7 +397,48 @@ Content-Type: application/json
 }
 
 ###
-@unusedHallId = {{createUnusedHall.response.body.$._id}}
+@unusedHallId = {{createUnusedHall.response.body.$.id}}
 
 ### 64. Успішно видалити зал без сеансів
 DELETE {{baseUrl}}/halls/{{unusedHallId}}
+
+### 65. Помилка 400: некоректний ObjectId фільму
+GET {{baseUrl}}/films/{{invalidId}}
+
+### 66. Помилка 400: некоректний ObjectId залу
+GET {{baseUrl}}/halls/{{invalidId}}
+
+### 67. Помилка 400: некоректний ObjectId сеансу
+GET {{baseUrl}}/showings/{{invalidId}}
+
+### 68. Помилка 400: некоректний ObjectId для отримання місць сеансу
+GET {{baseUrl}}/showings/{{invalidId}}/seats
+
+### 69. Помилка 400: некоректний ObjectId для отримання бронювань сеансу
+GET {{baseUrl}}/showings/{{invalidId}}/bookings
+
+### 70. Помилка 400: некоректний ObjectId бронювання
+DELETE {{baseUrl}}/bookings/{{invalidId}}
+
+### 71. Помилка 400: некоректний filmId під час створення сеансу
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{invalidId}}",
+  "hallId": "{{hallId}}",
+  "startsAt": "2030-12-20T18:00:00.000Z",
+  "price": 12500
+}
+
+### 72. Помилка 400: некоректний hallId під час створення сеансу
+POST {{baseUrl}}/showings
+Content-Type: application/json
+
+{
+  "filmId": "{{filmId}}",
+  "hallId": "{{invalidId}}",
+  "startsAt": "2030-12-20T18:00:00.000Z",
+  "price": 12500
+}
+```

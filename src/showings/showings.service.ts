@@ -7,12 +7,13 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 
 import { CreateShowingDto } from './dto/create-showing.dto';
+import { ShowingResponseDto } from './dto/showing-response.dto';
 import {
   FindShowingsQueryDto,
   ShowingSort,
 } from './dto/find-showings-query.dto';
 
-import { Showing, ShowingDocument } from './schemas/showing.schema';
+import { Showing } from './schemas/showing.schema';
 import { Film } from '../films/schemas/film.schema';
 import { Hall } from '../halls/schemas/hall.schema';
 
@@ -35,7 +36,7 @@ export class ShowingsService {
     }
   }
 
-  async create(dto: CreateShowingDto): Promise<ShowingDocument> {
+  async create(dto: CreateShowingDto): Promise<ShowingResponseDto> {
     const startsAt = new Date(dto.startsAt);
 
     if (startsAt <= new Date()) {
@@ -43,6 +44,9 @@ export class ShowingsService {
         'Дата початку сеансу повинна бути в майбутньому',
       );
     }
+
+    this.validateId(dto.filmId);
+    this.validateId(dto.hallId);
 
     const film = await this.filmModel.findById(dto.filmId).exec();
 
@@ -81,7 +85,17 @@ export class ShowingsService {
       bookings: [],
     });
 
-    return showing.save();
+    const savedShowing = await showing.save();
+
+    return {
+      id: savedShowing._id.toString(),
+      film: savedShowing.film.toString(),
+      hall: savedShowing.hall.toString(),
+      startsAt: savedShowing.startsAt,
+      price: savedShowing.price,
+      createdAt: savedShowing.get('createdAt') as Date,
+      updatedAt: savedShowing.get('updatedAt') as Date,
+    };
   }
 
   async findAll(query: FindShowingsQueryDto) {
@@ -96,6 +110,7 @@ export class ShowingsService {
     const filter: Record<string, unknown> = {};
 
     if (filmId) {
+      this.validateId(filmId);
       filter.film = new Types.ObjectId(filmId);
     }
 
@@ -164,9 +179,7 @@ export class ShowingsService {
       .exec();
 
     if (!showing) {
-      throw new NotFoundException(
-        `Сеанс з id ${id} не знайдено`,
-      );
+      throw new NotFoundException(`Сеанс з id ${id} не знайдено`);
     }
 
     const result = showing.toObject() as unknown as {
@@ -192,9 +205,7 @@ export class ShowingsService {
     const showing = await this.showingModel.findById(id).exec();
 
     if (!showing) {
-      throw new NotFoundException(
-        `Сеанс з id ${id} не знайдено`,
-      );
+      throw new NotFoundException(`Сеанс з id ${id} не знайдено`);
     }
 
     return showing.seats.map((seat) => ({

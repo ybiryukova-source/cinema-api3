@@ -9,6 +9,7 @@ import { Model, Types } from 'mongoose';
 
 import { CreateFilmDto } from './dto/create-film.dto';
 import { UpdateFilmDto } from './dto/update-film.dto';
+import { FilmResponseDto } from './dto/film-response.dto';
 
 import { Film, FilmDocument } from './schemas/film.schema';
 import { Showing } from '../showings/schemas/showing.schema';
@@ -29,16 +30,39 @@ export class FilmsService {
     }
   }
 
-  async create(dto: CreateFilmDto): Promise<FilmDocument> {
-    const film = new this.filmModel(dto);
-    return film.save();
+  private toResponseDto(film: FilmDocument): FilmResponseDto {
+    const data = film.toObject() as unknown as {
+      _id: Types.ObjectId;
+      title: string;
+      durationMinutes: number;
+      releaseYear: number;
+      createdAt: Date;
+      updatedAt: Date;
+    };
+
+    return {
+      id: data._id.toString(),
+      title: data.title,
+      durationMinutes: data.durationMinutes,
+      releaseYear: data.releaseYear,
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+    };
   }
 
-  async findAll(): Promise<FilmDocument[]> {
-    return this.filmModel.find().exec();
+  async create(dto: CreateFilmDto): Promise<FilmResponseDto> {
+    const film = await new this.filmModel(dto).save();
+
+    return this.toResponseDto(film);
   }
 
-  async findOne(id: string): Promise<FilmDocument> {
+  async findAll(): Promise<FilmResponseDto[]> {
+    const films = await this.filmModel.find().exec();
+
+    return films.map((film) => this.toResponseDto(film));
+  }
+
+  async findOne(id: string): Promise<FilmResponseDto> {
     this.validateId(id);
 
     const film = await this.filmModel.findById(id).exec();
@@ -47,13 +71,13 @@ export class FilmsService {
       throw new NotFoundException(`Фільм з id ${id} не знайдено`);
     }
 
-    return film;
+    return this.toResponseDto(film);
   }
 
   async update(
     id: string,
     dto: UpdateFilmDto,
-  ): Promise<FilmDocument> {
+  ): Promise<FilmResponseDto> {
     this.validateId(id);
 
     const film = await this.filmModel
@@ -67,7 +91,7 @@ export class FilmsService {
       throw new NotFoundException(`Фільм з id ${id} не знайдено`);
     }
 
-    return film;
+    return this.toResponseDto(film);
   }
 
   async remove(id: string): Promise<void> {
